@@ -81,6 +81,16 @@ export async function conectar() {
   return sesion;
 }
 
+// Por qué no se pudo enviar el enlace, en palabras de la persona (los errores de Firebase vienen en inglés)
+const MOTIVO_ENVIO = {
+  'auth/quota-exceeded': 'Hoy ya se enviaron todos los enlaces que permite la base de datos gratuita (5 por día). Intenta mañana o avísale al administrador.',
+  'auth/too-many-requests': 'Se pidieron demasiados enlaces seguidos. Espera unos minutos e intenta de nuevo.',
+  'auth/invalid-email': 'Ese correo no es válido. Revísalo e intenta de nuevo.',
+  'auth/network-request-failed': 'No hay conexión a internet. Revisa tu conexión e intenta de nuevo.',
+  'auth/operation-not-allowed': 'La entrada con enlace al correo está desactivada en Firebase. Avísale al administrador.',
+  'auth/unauthorized-continue-uri': 'Esta dirección de la página no está autorizada en Firebase. Avísale al administrador.',
+};
+
 // Inicio de sesión: solo entran correos del dominio de la empresa.
 // login.metodo = "correo": la persona recibe un enlace en su correo y entra con él.
 // login.metodo = "microsoft": entra con su cuenta de Microsoft (requiere registrar la app en Microsoft Entra).
@@ -148,7 +158,7 @@ async function signIn(app) {
         say(`Listo. Revisa tu correo ${email} (también la carpeta de spam) y abre el enlace en este mismo dispositivo.`, true);
       } catch (err) {
         console.error(err);
-        say('No se pudo enviar el enlace: ' + (err.message || err.code));
+        say(MOTIVO_ENVIO[err.code] || 'No se pudo enviar el enlace: ' + (err.message || err.code));
       } finally { btn.disabled = false; }
     };
   }
