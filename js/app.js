@@ -1388,6 +1388,51 @@ function dialogoNuevoProyecto() {
   nombre.focus();
 }
 
+// Copia todas las épicas y tareas de otro proyecto al final del abierto, con sus vínculos,
+// recursos y asignaciones. Las copias son tareas nuevas: no quedan enlazadas al Kanban
+// ni al proyecto de origen, y no traen su línea base.
+async function dialogoCopiarDeProyecto() {
+  const lista = (await estado.almacen.listar()).filter(x => x.id !== estado.proyecto.id);
+  if (!lista.length) return aviso('No hay otros proyectos de donde copiar.');
+  const sel = h('select', {}, lista.map(x => h('option', { value: x.id }, x.nombre)));
+  const dlg = abrirDialogo('Copiar tareas de otro proyecto', [
+    h('p', {}, `Se copian todas las épicas y tareas del proyecto que elijas al final de "${estado.proyecto.nombre}", con sus vínculos y recursos. El proyecto de origen no cambia. Puedes deshacerlo con Ctrl+Z.`),
+    campo('Copiar desde', sel),
+  ], [
+    h('button', { type: 'button', class: 'primario', onclick: async () => {
+      dlg.close();
+      let origen;
+      try { origen = await estado.almacen.cargar(sel.value); } catch (e) { return aviso('No se pudo leer el proyecto: ' + e.message, true); }
+      if (!origen?.tareas?.length) return aviso('Ese proyecto no tiene tareas.');
+      const n = cambiar(p => copiarTareas(p, origen));
+      aviso(`Se copiaron ${n} filas desde "${origen.nombre}".`);
+    } }, 'Copiar'),
+    h('button', { type: 'button', onclick: () => dlg.close() }, 'Cancelar'),
+  ]);
+}
+function copiarTareas(p, origen) {
+  const ids = new Map(origen.tareas.map(t => [t.id, nuevoId()]));
+  for (const t of origen.tareas) {
+    const c = { ...structuredClone(t), id: ids.get(t.id) };
+    delete c.kanban; delete c.lbComienzo; delete c.lbFin; delete c.lbDuracion;
+    p.tareas.push(c);
+  }
+  for (const d of origen.dependencias || []) {
+    if (ids.has(d.pred) && ids.has(d.succ)) p.dependencias.push({ ...d, id: nuevoId(), pred: ids.get(d.pred), succ: ids.get(d.succ) });
+  }
+  // Recursos: se reutiliza el que ya exista con el mismo nombre
+  const recursos = new Map();
+  for (const r of origen.recursos || []) {
+    const igual = p.recursos.find(x => (x.nombre || '').trim().toLowerCase() === (r.nombre || '').trim().toLowerCase());
+    if (igual) recursos.set(r.id, igual.id);
+    else { const nuevo = { ...r, id: nuevoId() }; p.recursos.push(nuevo); recursos.set(r.id, nuevo.id); }
+  }
+  for (const a of origen.asignaciones || []) {
+    if (ids.has(a.tarea) && recursos.has(a.recurso)) p.asignaciones.push({ ...a, id: nuevoId(), tarea: ids.get(a.tarea), recurso: recursos.get(a.recurso) });
+  }
+  return origen.tareas.length;
+}
+
 // ---------- Proyecto de ejemplo ----------
 function proyectoEjemplo(inicio) {
   const p = proyectoVacio('Lanzamiento de producto (ejemplo)', inicio);
@@ -1512,6 +1557,7 @@ const ACCIONES = {
   infoProyecto: dialogoProyecto,
   recursos: dialogoRecursos,
   lineaBase: establecerLineaBase,
+  copiarDe: dialogoCopiarDeProyecto,
   exportar: exportarCSV,
   imprimir: () => window.print(),
 };
