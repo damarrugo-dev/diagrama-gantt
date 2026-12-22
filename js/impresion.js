@@ -102,7 +102,14 @@ export function hojaImpresion({ titulo, subtitulo, filas, columnas, hoy, verLine
       f.pct ? h('div', { class: 'imp-avance', style: `width:${f.pct}%` }) : null));
     // Fecha al lado de la barra cuando hay espacio a la derecha
     const etiqueta = f.hito ? fmtCorta(f.comienzo) : f.epica ? `${fmtCorta(f.comienzo)} – ${fmtCorta(f.fin)}` : '';
-    if (etiqueta) out.push(h('span', { class: 'imp-etiqueta', style: izq + ancho < 70 ? `left:calc(${izq + ancho}% + 6px)` : `right:calc(${100 - izq}% + 6px)` }, etiqueta));
+    // A la derecha si cabe; si no, a la izquierda; si tampoco, dentro de la barra (nunca encima de la tabla)
+    if (etiqueta) {
+      const fin = izq + ancho;
+      const lugar = fin < 72 ? ['', `left:calc(${fin}% + 6px)`]
+        : izq > 24 ? ['', `right:calc(${100 - izq}% + 6px)`]
+        : [f.epica && f.gruesa ? ' dentro' : ' debajo', `right:calc(${100 - fin}% + 4px)`];
+      out.push(h('span', { class: 'imp-etiqueta' + lugar[0], style: lugar[1] }, etiqueta));
+    }
     return out;
   };
 
