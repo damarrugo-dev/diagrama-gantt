@@ -41,7 +41,7 @@ Cada tarjeta del Kanban y cada tarea del Gantt existen por su cuenta; enlazarlas
 | Mover barras y cambiar duración arrastrando | ✔ |
 | Mostrar nivel de esquema, buscar tarea | ✔ |
 | Deshacer / rehacer | ✔ |
-| Exportar a Excel (CSV) e imprimir / guardar como PDF | ✔ |
+| Exportar a Excel (CSV) e imprimir / guardar como PDF (épicas y tareas, o solo épicas) | ✔ |
 | Varios proyectos, visibles para todo el equipo; cambios de otros se ven sin recargar | ✔ |
 
 Atajos de teclado como en Project: `Insert` (nueva tarea), `Supr` (eliminar), `Alt+Shift+→ / ←` (sangría), `Ctrl+F2` (vincular), `Ctrl+Shift+F2` (desvincular), `Shift+F2` (información de la tarea), `Ctrl+Z / Ctrl+Y`.

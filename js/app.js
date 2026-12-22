@@ -3,6 +3,7 @@ import { parseISO, addDaysISO, toISO } from './calendario.js';
 import { AlmacenLocal, AlmacenFirebase, nuevoId, proyectoVacio } from './almacen.js';
 import { showMenu, confirmDlg } from './util.js';
 import * as enlaces from './enlaces.js';
+import { hojaImpresion, COLUMNAS_IMPRESION } from './impresion.js';
 
 // ---------- Utilidades ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -1537,6 +1538,96 @@ async function iniciarProyectos() {
   await abrirProyecto(id);
 }
 
+// ---------- Imprimir ----------
+let porDialogo = false;   // la hoja ya la preparó el diálogo (Ctrl+P la prepara con las últimas opciones)
+const opcionesImpresion = () => ({
+  contenido: 'todo', columnas: ['duracion', 'comienzo', 'fin', 'pct'], orientacion: 'landscape',
+  critica: estado.verCritica, lineaBase: estado.verLineaBase,
+  ...prefs.impresion,
+});
+function filasImpresion(contenido) {
+  const { cal } = estado.calc;
+  const tareas = contenido === 'pantalla' ? filasVisibles()
+    : contenido === 'epicas' ? estado.proyecto.tareas.filter(t => esEpica(t.id))
+    : estado.proyecto.tareas;
+  return tareas.map(t => {
+    const r = R(t.id);
+    const epica = !!(r.resumen || r.epicaVacia);
+    let inicio = null, finX = null;
+    if (!r.epicaVacia) {
+      if (r.hito) inicio = finX = r.s > 0 ? addDaysISO(r.comienzo, 1) : cal.fecha(0);
+      else { inicio = cal.fecha(r.s); finX = addDaysISO(r.fin, 1); }
+    }
+    const lb = t.lbComienzo && t.lbFin;
+    return {
+      nombre: t.nombre, nivel: contenido === 'epicas' ? epicasArriba(t.id) + 1 : r.nivel, numero: r.fila + 1,
+      epica, gruesa: epica && (contenido === 'epicas' || estado.plegadas.has(t.id)), hito: r.hito && !epica,
+      inicio, finX, color: t.color,
+      duracion: r.epicaVacia ? '' : fmtDur(r.e - r.s, r.hito),
+      comienzo: r.epicaVacia ? null : r.comienzo, fin: r.epicaVacia ? null : r.fin,
+      pct: t.porcentaje || 0, recursos: epica ? '' : recursosDe(t.id), critica: r.critica,
+      lbInicio: lb ? t.lbComienzo : null,
+      lbFinX: lb ? (t.lbDuracion === 0 ? t.lbComienzo : addDaysISO(t.lbFin, 1)) : null,
+    };
+  });
+}
+// En "Solo épicas" la sangría cuenta solo las épicas que la contienen
+const epicasArriba = id => ancestros(estado.calc.info, id).length;
+function prepararImpresion(op) {
+  quitarImpresion();
+  const c = estado.calc;
+  const hoja = hojaImpresion({
+    titulo: estado.proyecto.nombre,
+    subtitulo: `Del ${fmtFechaLarga(c.comienzo)} al ${fmtFechaLarga(c.fin)} · ${op.contenido === 'epicas' ? 'Solo épicas' : 'Épicas y tareas'} · Impreso el ${fmtFechaLarga(hoyISO())}`,
+    filas: filasImpresion(op.contenido),
+    columnas: COLUMNAS_IMPRESION.map(x => x.k).filter(k => op.columnas.includes(k)),
+    hoy: hoyISO(), verLineaBase: op.lineaBase && estado.proyecto.tareas.some(t => t.lbComienzo), verCritica: op.critica,
+    fmtCorta,
+  });
+  document.body.append(hoja, h('style', { id: 'estiloImpresion' }, `@page { size: ${op.orientacion}; margin: 8mm; }`));
+  document.body.classList.add('imprimiendo');
+}
+function quitarImpresion() {
+  $('#hojaImpresion')?.remove(); $('#estiloImpresion')?.remove();
+  document.body.classList.remove('imprimiendo');
+}
+function dialogoImprimir() {
+  const op = opcionesImpresion();
+  const radio = (nombre, valor, texto, ayuda) => h('label', { class: 'chk opcion-imp' },
+    h('input', { type: 'radio', name: nombre, value: valor, checked: op[nombre === 'imp-contenido' ? 'contenido' : 'orientacion'] === valor }),
+    h('span', {}, h('b', {}, texto), ayuda ? h('small', {}, ' ' + ayuda) : null));
+  const chk = (valor, texto, marcado) => h('label', { class: 'chk' }, h('input', { type: 'checkbox', value: valor, checked: marcado }), ' ' + texto);
+  const cols = h('div', { class: 'dias' }, COLUMNAS_IMPRESION.map(c => chk(c.k, c.t === '%' ? '% completado' : c.t, op.columnas.includes(c.k))));
+  const extras = h('div', { class: 'dias' }, chk('critica', 'Ruta crítica', op.critica), chk('lineaBase', 'Línea base', op.lineaBase));
+  const cuerpo = h('div', { class: 'dlg-imprimir' },
+    h('fieldset', {}, h('legend', {}, 'Qué imprimir'),
+      radio('imp-contenido', 'todo', 'Épicas y tareas', '(todo el proyecto)'),
+      radio('imp-contenido', 'epicas', 'Solo épicas', '(oculta las tareas)'),
+      radio('imp-contenido', 'pantalla', 'Como se ve en pantalla', '(respeta lo contraído y la búsqueda)')),
+    h('fieldset', {}, h('legend', {}, 'Columnas'), h('p', { class: 'ayuda' }, 'Id y Nombre siempre salen; los tiempos van en la gráfica de la derecha.'), cols),
+    h('fieldset', {}, h('legend', {}, 'Mostrar'), extras),
+    h('fieldset', {}, h('legend', {}, 'Hoja'),
+      h('div', { class: 'dias' }, radio('imp-orientacion', 'landscape', 'Horizontal'), radio('imp-orientacion', 'portrait', 'Vertical'))),
+    h('p', { class: 'ayuda' }, 'En la ventana de impresión puedes elegir la impresora o "Guardar como PDF". La gráfica se ajusta al ancho de la hoja.'));
+  const dlg = abrirDialogo('Imprimir Gantt', cuerpo, [
+    h('button', { type: 'button', class: 'primario', onclick: () => {
+      const elegido = nombre => cuerpo.querySelector(`input[name=${nombre}]:checked`).value;
+      const nuevas = {
+        contenido: elegido('imp-contenido'), orientacion: elegido('imp-orientacion'),
+        columnas: [...cols.querySelectorAll('input:checked')].map(i => i.value),
+        critica: extras.querySelector('[value=critica]').checked, lineaBase: extras.querySelector('[value=lineaBase]').checked,
+      };
+      prefs.impresion = nuevas; guardarPrefs();
+      dlg.close();
+      prepararImpresion(nuevas);
+      // Se espera un momento para que el navegador pinte la hoja antes de abrir la impresión
+      porDialogo = true;
+      setTimeout(() => window.print(), 50);
+    } }, '🖶 Imprimir'),
+    h('button', { type: 'button', onclick: () => dlg.close() }, 'Cancelar'),
+  ]);
+}
+
 // ---------- Barra de herramientas y teclado ----------
 const ACCIONES = {
   deshacer, rehacer,
@@ -1559,7 +1650,7 @@ const ACCIONES = {
   lineaBase: establecerLineaBase,
   copiarDe: dialogoCopiarDeProyecto,
   exportar: exportarCSV,
-  imprimir: () => window.print(),
+  imprimir: dialogoImprimir,
 };
 
 function conectarInterfaz() {
@@ -1624,7 +1715,9 @@ function conectarInterfaz() {
     else if (k === 'Delete' && !enCampo) { e.preventDefault(); eliminar(); }
   });
   window.addEventListener('resize', () => visible && estado.proyecto && render());
-  window.addEventListener('beforeprint', () => render());
+  // Ctrl+P también imprime la hoja preparada (con las últimas opciones elegidas)
+  window.addEventListener('beforeprint', () => { if (visible && estado.proyecto && !porDialogo) prepararImpresion(opcionesImpresion()); });
+  window.addEventListener('afterprint', () => { porDialogo = false; quitarImpresion(); });
 }
 
 // ---------- Arranque ----------
