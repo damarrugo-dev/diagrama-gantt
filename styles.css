@@ -609,7 +609,7 @@ table.hoja tr.sobre td { background: color-mix(in srgb, var(--critica) 14%, tran
   .imp-tabla tr.epica td.num { color: #1c2230; }
   .imp-tabla tr.critica td.nombre { color: #c8102e; }
   .imp-tabla th.tiempo { padding: 0; border-left: 1px solid #bfc5d1; }
-  .imp-tabla td.tiempo { position: relative; padding: 0; border-left: 1px solid #bfc5d1; overflow: visible; }
+  .imp-tabla td.tiempo { position: relative; padding: 0; border-left: 1px solid #bfc5d1; overflow: hidden; }
   .imp-tabla tr.epica td.tiempo { background: none; }
 
   .escala-imp .nivel { position: relative; height: 4.6mm; }
@@ -638,6 +638,8 @@ table.hoja tr.sobre td { background: color-mix(in srgb, var(--critica) 14%, tran
   .imp-lb { position: absolute; z-index: 1; bottom: .5mm; height: 1mm; background: #a3a9b5; }
   .imp-lb-hito { position: absolute; z-index: 1; bottom: .4mm; width: 1.4mm; height: 1.4mm; margin-left: -.7mm; background: #a3a9b5; transform: rotate(45deg); }
   .imp-etiqueta { position: absolute; z-index: 3; top: 0; line-height: 5.6mm; font-size: 7pt; font-weight: 400; color: #4a5263; white-space: nowrap; }
+  .imp-etiqueta.dentro { color: #fff; font-weight: 600; }
+  .imp-etiqueta.debajo { top: 1.2mm; line-height: 4.4mm; font-size: 6.5pt; }
 }
 
 /* Lista para elegir predecesoras */
