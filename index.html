@@ -12,7 +12,7 @@
     (() => {
       const v = Date.now();
       const archivos = ['config.js', 'js/principal.js', 'js/app.js', 'js/programador.js', 'js/calendario.js', 'js/almacen.js',
-        'js/util.js', 'js/sesion.js', 'js/enlaces.js', 'js/migrar.js', 'js/version.js', 'kanban/kanban.js'];
+        'js/util.js', 'js/sesion.js', 'js/enlaces.js', 'js/migrar.js', 'js/version.js', 'js/impresion.js', 'kanban/kanban.js'];
       const mapa = { imports: Object.fromEntries(archivos.map(f => [new URL(f, location.href).href, `${new URL(f, location.href).href}?v=${v}`])) };
       const im = document.createElement('script');
       im.type = 'importmap';
@@ -96,7 +96,7 @@
       <button data-acc="copiarDe" title="Copiar todas las épicas y tareas de otro proyecto a este">⧉ Copiar de…</button>
       <button data-acc="lineaBase" title="Establecer línea base">⎘ Línea base</button>
       <button data-acc="exportar" title="Exportar a Excel (CSV)">⭳ CSV</button>
-      <button data-acc="imprimir" title="Imprimir o guardar como PDF">🖶 Imprimir</button>
+      <button data-acc="imprimir" title="Imprimir o guardar como PDF: épicas, tareas y tiempos (puedes ocultar las tareas)">🖶 Imprimir</button>
     </div>
   </nav>
 

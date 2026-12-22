@@ -570,6 +570,76 @@ table.hoja tr.sobre td { background: color-mix(in srgb, var(--critica) 14%, tran
   .pie { border: 0; background: none; }
 }
 
+/* ---------- Diálogo y hoja de impresión del Gantt ---------- */
+.dlg-imprimir fieldset { border: 1px solid var(--borde); border-radius: 6px; margin: 0 0 10px; padding: 6px 10px 8px; }
+.dlg-imprimir legend { font-weight: 600; padding: 0 4px; }
+.dlg-imprimir .opcion-imp { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
+.dlg-imprimir small { color: var(--texto-2); font-weight: 400; }
+.dlg-imprimir .ayuda { color: var(--texto-2); font-size: 12px; margin: 2px 0 6px; }
+#hojaImpresion { display: none; }
+
+@media print {
+  body.imprimiendo > *:not(#hojaImpresion) { display: none !important; }
+  body.imprimiendo { background: #fff; }
+  body.imprimiendo #hojaImpresion { display: block; }
+  #hojaImpresion {
+    color: #1c2230; background: #fff; font: 8pt/1.25 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  #hojaImpresion * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .imp-cabecera { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 3mm; border-bottom: 2px solid #c8102e; padding-bottom: 2mm; }
+  .imp-cabecera h1 { font-size: 14pt; margin: 0; color: #b00e28; }
+  .imp-cabecera p { margin: 1mm 0 0; color: #687085; }
+  .imp-leyenda { display: flex; flex-wrap: wrap; gap: 3mm; color: #687085; justify-content: flex-end; }
+  .imp-leyenda span { display: inline-flex; align-items: center; gap: 1.5mm; white-space: nowrap; }
+  .imp-leyenda .muestra { position: static; display: inline-block; width: 6mm; height: 2.4mm; transform: none; margin: 0; }
+  .imp-leyenda .imp-hito.muestra { width: 2.4mm; transform: rotate(45deg); }
+  .imp-leyenda .imp-hoy.muestra { width: 0; height: 3mm; border-left: 1.5px dashed #e08a00; background: none; }
+  .imp-leyenda .imp-avance.muestra { height: 1mm; }
+  .imp-leyenda .imp-lb.muestra { height: 1mm; }
+
+  .imp-tabla { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .imp-tabla thead { display: table-header-group; }
+  .imp-tabla tr { break-inside: avoid; page-break-inside: avoid; }
+  .imp-tabla th { text-align: left; font-weight: 600; color: #4a5263; border-bottom: 1px solid #bfc5d1; padding: 1mm; vertical-align: bottom; background: #f7f4f4; }
+  .imp-tabla td { border-bottom: 1px solid #e3e6ec; padding: 0 1mm; height: 5.6mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .imp-tabla .num { text-align: right; }
+  .imp-tabla td.num { color: #4a5263; }
+  .imp-tabla tr.epica td { background: #f8eef0; font-weight: 700; }
+  .imp-tabla tr.epica td.num { color: #1c2230; }
+  .imp-tabla tr.critica td.nombre { color: #c8102e; }
+  .imp-tabla th.tiempo { padding: 0; border-left: 1px solid #bfc5d1; }
+  .imp-tabla td.tiempo { position: relative; padding: 0; border-left: 1px solid #bfc5d1; overflow: visible; }
+  .imp-tabla tr.epica td.tiempo { background: none; }
+
+  .escala-imp .nivel { position: relative; height: 4.6mm; }
+  .escala-imp .nivel + .nivel { border-top: 1px solid #d5d9e2; }
+  .escala-imp .tramo { position: absolute; top: 0; bottom: 0; border-left: 1px solid #d5d9e2; overflow: hidden; text-align: center; font-weight: 500; font-size: 7pt; line-height: 4.6mm; }
+  .escala-imp .tramo span { white-space: nowrap; }
+  .escala-imp .nivel:first-child .tramo { font-weight: 700; color: #1c2230; }
+
+  .imp-linea { position: absolute; top: 0; bottom: 0; border-left: 1px solid #eef0f3; }
+  .imp-linea.fuerte { border-left-color: #d5d9e2; }
+  .imp-hoy { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed #e08a00; z-index: 1; }
+  .imp-barra, .imp-epica, .imp-epica-gruesa { position: absolute; z-index: 2; min-width: 1.5px; }
+  .imp-barra { top: 1.2mm; height: 3mm; background: #6f7a91; border-radius: 1px; }
+  .imp-barra.critica { background: #c8102e; }
+  .imp-epica-gruesa { top: 1mm; height: 3.4mm; background: #7d1d33; border-radius: 1.5px; }
+  .imp-epica-gruesa.critica { background: #9a0c23; }
+  .imp-epica { top: 1.2mm; height: 1.4mm; background: #7d1d33; }
+  .imp-epica::before, .imp-epica::after { content: ""; position: absolute; top: 100%; border-top: 1.4mm solid #7d1d33; border-left: 1mm solid transparent; border-right: 1mm solid transparent; }
+  .imp-epica::before { left: -1mm; }
+  .imp-epica::after { right: -1mm; }
+  .imp-avance { position: absolute; left: 0; top: 50%; height: 1mm; transform: translateY(-50%); background: #262c3a; }
+  .imp-epica-gruesa .imp-avance { background: #f3c7cf; }
+  .imp-epica .imp-avance { background: #f3c7cf; height: .5mm; }
+  .imp-hito { position: absolute; z-index: 2; top: 1.3mm; width: 2.8mm; height: 2.8mm; margin-left: -1.4mm; background: #1c2230; transform: rotate(45deg); }
+  .imp-hito.critica { background: #c8102e; }
+  .imp-lb { position: absolute; z-index: 1; bottom: .5mm; height: 1mm; background: #a3a9b5; }
+  .imp-lb-hito { position: absolute; z-index: 1; bottom: .4mm; width: 1.4mm; height: 1.4mm; margin-left: -.7mm; background: #a3a9b5; transform: rotate(45deg); }
+  .imp-etiqueta { position: absolute; z-index: 3; top: 0; line-height: 5.6mm; font-size: 7pt; font-weight: 400; color: #4a5263; white-space: nowrap; }
+}
+
 /* Lista para elegir predecesoras */
 .lista-pred {
   position: fixed; z-index: 20; min-width: 240px; max-width: 360px; max-height: 260px; overflow: auto;
